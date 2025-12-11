@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dorito Shop - Checkout</title>
+<style>
+body { font-family: Arial; background:#f9f9f9; display:flex; justify-content:center; padding:20px;}
+.panel { background:#fff; padding:25px; border-radius:15px; max-width:700px; width:100%; box-shadow:0 10px 25px rgba(0,0,0,0.2);}
+h1 { text-align:center; color:#ff4d4f;}
+.button-row { display:flex; margin-bottom:20px;}
+.button-row button { flex:1; margin:0 5px; padding:12px; border:none; border-radius:10px; cursor:pointer; background:#ff9900; color:white; font-weight:bold; transition:0.3s;}
+.button-row button.active { background:#ff6600;}
+.tab-section { display:none;}
+.tab-section.active { display:block;}
+.row { margin:10px 0; display:flex; flex-direction:column;}
+label { font-weight:bold; margin-bottom:4px;}
+select,input,button { padding:10px; border-radius:8px; border:1px solid #ccc; width:100%; margin-top:4px; font-size:14px;}
+input:focus, select:focus { outline:none; border:2px solid #ff4d4f;}
+.price { margin-top:8px; font-weight:bold;}
+.price .original { text-decoration:line-through; color:#999; margin-right:5px;}
+.price .discount { color:#ff4d4f; font-weight:bold;}
+img.preview { width:200px; display:block; margin:10px auto; border-radius:10px; transition:transform 0.3s;}
+img.preview:hover { transform:scale(1.05);}
+#cartBtn { position:fixed; top:15px; right:15px; background:#ffcc00; color:#333; border-radius:50%; width:60px; height:60px; font-size:28px; border:none; cursor:pointer; display:flex; justify-content:center; align-items:center; z-index:10;}
+#cartBtn span { position:absolute; top:-5px; right:-5px; background:red; color:white; width:20px; height:20px; border-radius:50%; font-size:12px; display:flex; align-items:center; justify-content:center;}
+#cartOverlay { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); justify-content:center; align-items:center; z-index:1000;}
+#cartOverlay.active { display:flex;}
+#cartContent { background:#fff; width:450px; max-width:90%; max-height:85%; padding:25px; border-radius:20px; box-shadow:0 10px 25px rgba(0,0,0,0.3); display:flex; flex-direction:column; position:relative; overflow:hidden;}
+#cartItems { flex:1; overflow-y:auto; margin:15px 0; padding-right:5px;}
+#cartItems::-webkit-scrollbar { width:6px;}
+#cartItems::-webkit-scrollbar-thumb { background:#ff4d4f; border-radius:3px;}
+#closeCart { position:absolute; top:15px; right:15px; background:#ff4d4f; color:white; border:none; border-radius:50%; width:30px; height:30px; font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform 0.2s;}
+#closeCart:hover { transform:scale(1.2);}
+.cart-item { display:flex; justify-content:space-between; align-items:center; background:#fff4e6; padding:10px; border-radius:12px; margin-bottom:12px; box-shadow:0 2px 8px rgba(0,0,0,0.1);}
+.cart-item-details { display:flex; flex-direction:column;}
+.cart-item-name { font-weight:bold; margin-bottom:5px;}
+.cart-item-qty { font-size:14px; color:#555;}
+.cart-item-price { font-weight:bold; color:#ff4d4f;}
+.cart-item button { background:#ff4d4f; border:none; padding:6px 10px; border-radius:8px; color:white; cursor:pointer;}
+#cartTotal { font-weight:bold; color:#ff4d4f; text-align:right; margin-top:15px; font-size:18px;}
+#checkoutBtn { width:100%; background:#ff4d4f; color:white; border:none; padding:12px; border-radius:12px; font-weight:bold; margin-top:15px; cursor:pointer; transition:transform 0.2s;}
+#checkoutBtn:hover { transform:scale(1.05);}
+#checkoutForm { display:none; flex-direction:column; margin-top:10px; background:#fff2e6; padding:15px; border-radius:10px;}
+.payment-method { margin-top:10px; }
+.payment-details { display:none; flex-direction:column; margin-top:10px; }
+#thankYou { display:none; text-align:center; margin-top:20px; }
+#thankYou img { width:80%; border-radius:10px; margin-bottom:10px; }
+.blackfriday { text-align:center; color:#ff4d4f; font-weight:bold; margin-bottom:10px; }
+#addToCartAnimation { position:fixed; bottom:40px; left:50%; transform:translateX(-50%) translateY(30px); background:#4caf50; color:white; padding:15px 25px; border-radius:50px; display:flex; align-items:center; gap:10px; opacity:0; pointer-events:none; font-size:18px; font-weight:bold; transition:opacity 0.3s ease, transform 0.3s ease; z-index:99999;}
+#addToCartAnimation.show { opacity:1; transform:translateX(-50%) translateY(0);}
+#addToCartAnimation .checkmark { background:white; color:#4caf50; width:26px; height:26px; display:flex; align-items:center; justify-content:center; border-radius:50%; font-weight:bold;}
+</style>
+</head>
+<body>
+
+<div class="panel">
+<h1>Dorito Shop</h1>
+<div class="blackfriday">🎉 Black Friday: 20% Rabatt auf alles! 🎉</div>
+
+<button id="cartBtn">&#128722;<span id="cartCount">0</span></button>
+
+<div class="button-row">
+<button id="btnSpinner" class="active">Spinner</button>
+<button id="btnMotor">Motor</button>
+<button id="btnExtras">Extras</button>
+</div>
+
+<!-- Spinner -->
+<div id="spinnerSection" class="tab-section active">
+<img class="preview" src="https://motorba.com.ar/wp-content/uploads/que-es-un-rotor-de-motor-rotativo-3.webp">
+<div class="row"><label>Material</label>
+<select id="material">
+<option value="Gold" data-price="100">Gold (€100)</option>
+<option value="Aluminium" data-price="20">Aluminium (€20)</option>
+<option value="Titan" data-price="50">Titan (€50)</option>
+</select></div>
+<div class="row"><label>Finish</label>
+<select id="finish">
+<option value="Matt" data-price="0">Matt</option>
+<option value="Glänzend" data-price="5">Glänzend (+€5)</option>
+<option value="Chrom" data-price="15">Chrom (+€15)</option>
+</select></div>
+<div class="row"><label>Kugellager</label>
+<select id="bearing">
+<option value="Standard" data-price="0">Standard</option>
+<option value="Premium" data-price="10">Premium (+€10)</option>
+<option value="Keramik" data-price="25">Keramik (+€25)</option>
+</select></div>
+<div class="row"><label>Menge</label><input type="number" id="quantity" min="1" value="1"></div>
+<div class="price">
+<span class="original" id="spinnerPriceOriginal">0.00 €</span>
+<span class="discount" id="spinnerPrice">0.00 €</span>
+</div>
+<button id="addCartBtn">In den Warenkorb</button>
+</div>
+
+<!-- Motor -->
+<div id="motorSection" class="tab-section">
+<img class="preview" src="https://tse1.mm.bing.net/th/id/OIP.TaW0C8aBL8So2t-4BzgTzAHaEK?pid=ImgDet">
+<div class="row"><label>Menge</label><input type="number" id="quantityMotor" min="1" value="1"></div>
+<div class="price">
+<span class="original" id="motorPriceOriginal">3200.00 €</span>
+<span class="discount" id="motorPrice">2560.00 €</span>
+</div>
+<button id="addMotorBtn">In den Warenkorb</button>
+</div>
+
+<!-- Extras -->
+<div id="extrasSection" class="tab-section">
+<div class="row"><label>Extra auswählen</label>
+<select id="extraSelect">
+<option value="Leder-Tasche" data-price="50">Leder-Tasche (€50)</option>
+<option value="Super Benzin" data-price="7">Super Benzin (€7/Liter)</option>
+<option value="Pflegekit" data-price="30">Pflegekit (€30)</option>
+</select></div>
+<div class="row"><label>Menge</label><input type="number" id="extraQty" min="1" value="1"></div>
+<div class="price">
+<span class="original" id="extraPriceOriginal">0.00 €</span>
+<span class="discount" id="extraPrice">0.00 €</span>
+</div>
+<button id="addExtraBtn">In den Warenkorb</button>
+</div>
+
+<div id="cartOverlay">
+<div id="cartContent">
+<button id="closeCart">✖</button>
+<h2>Warenkorb</h2>
+<div id="cartItems"></div>
+<div id="cartTotal">Gesamt: 0.00 €</div>
+<button id="checkoutBtn">Zur Kasse</button>
+
+<div id="checkoutForm">
+<h3>Adresse & Zahlung</h3>
+<input type="text" id="name" placeholder="Name" required>
+<input type="email" id="email" placeholder="E-Mail" required>
+<input type="text" id="address" placeholder="Adresse" required>
+<input type="tel" id="phone" placeholder="Telefonnummer" required>
+
+<div class="payment-method">
+<label>Zahlungsart wählen:</label>
+<select id="paymentSelect">
+<option value="">Bitte wählen</option>
+<option value="card">Kreditkarte</option>
+<option value="paypal">PayPal</option>
+<option value="sofort">Sofortüberweisung</option>
+</select>
+</div>
+
+<div class="payment-details" id="cardDetails">
+<input type="text" id="cardNumber" placeholder="Kreditkartennummer">
+<input type="text" id="cardExpiry" placeholder="MM/JJ">
+<input type="text" id="cardCVC" placeholder="CVC">
+</div>
+
+<div class="payment-details" id="paypalDetails">
+<p>Sie werden zu PayPal weitergeleitet.</p>
+</div>
+
+<div class="payment-details" id="sofortDetails">
+<p>Geben Sie Ihre Bankdaten ein.</p>
+</div>
+
+<button id="payBtn">Jetzt Bezahlen</button>
+</div>
+
+<div id="thankYou">
+<img src="https://as1.ftcdn.net/v2/jpg/00/17/58/72/1000_F_17587299_tYm8O54g7J78S60Cxmo7cgQ9lVIHBCBu.jpg" alt="Danke">
+<h3>Danke für Ihren Einkauf!</h3>
+</div>
+</div>
+</div>
+
+<div id="addToCartAnimation"><div class="checkmark">✔</div><div class="text">Zum Warenkorb hinzugefügt!</div></div>
+
+<script>
+/* ---- Tab Navigation ---- */
+const sections={spinner:spinnerSection,motor:motorSection,extras:extrasSection};
+btnSpinner.onclick=()=>showTab('spinner');
+btnMotor.onclick=()=>showTab('motor');
+btnExtras.onclick=()=>showTab('extras');
+function showTab(tab){ Object.values(sections).forEach(s=>s.classList.remove('active')); sections[tab].classList.add('active'); document.querySelectorAll('.button-row button').forEach(b=>b.classList.remove('active')); document.getElementById("btn"+tab.charAt(0).toUpperCase()+tab.slice(1)).classList.add('active'); }
+
+/* ---- Preisberechnung ---- */
+function updateSpinnerPrice(){
+    let total = +material.selectedOptions[0].dataset.price + +finish.selectedOptions[0].dataset.price + +bearing.selectedOptions[0].dataset.price;
+    total *= +quantity.value;
+    spinnerPriceOriginal.textContent = total.toFixed(2)+" €";
+    spinnerPrice.textContent = (total*0.8).toFixed(2)+" €";
+}
+material.onchange=finish.onchange=bearing.onchange=quantity.oninput=updateSpinnerPrice;
+updateSpinnerPrice();
+
+function updateMotorPrice(){
+    let qty = +quantityMotor.value;
+    let base=3200;
+    motorPriceOriginal.textContent = (base*qty).toFixed(2)+" €";
+    motorPrice.textContent = (base*qty*0.8).toFixed(2)+" €";
+}
+quantityMotor.oninput=updateMotorPrice;
+updateMotorPrice();
+
+function updateExtraPrice(){
+    let total = +extraSelect.selectedOptions[0].dataset.price * +extraQty.value;
+    extraPriceOriginal.textContent = total.toFixed(2)+" €";
+    extraPrice.textContent = (total*0.8).toFixed(2)+" €";
+}
+extraSelect.onchange=extraQty.oninput=updateExtraPrice;
+updateExtraPrice();
+
+/* ---- Warenkorb ---- */
+let cart=[];
+function renderCart(){
+    cartItems.innerHTML="";
+    let total=0;
+    cart.forEach((item,i)=>{
+        const div=document.createElement('div'); div.className="cart-item";
+        const details=document.createElement('div'); details.className="cart-item-details";
+        const nameEl=document.createElement('div'); nameEl.className="cart-item-name"; nameEl.textContent=item.name;
+        const qtyEl=document.createElement('div'); qtyEl.className="cart-item-qty"; qtyEl.textContent="Menge: "+item.qty;
+        const priceEl=document.createElement('div'); priceEl.className="cart-item-price"; priceEl.textContent=(item.price*0.8*item.qty).toFixed(2)+" €";
+        const removeBtn=document.createElement('button'); removeBtn.textContent="X"; removeBtn.onclick=()=>{cart.splice(i,1); renderCart();}
+        details.appendChild(nameEl); details.appendChild(qtyEl);
+        div.appendChild(details); div.appendChild(priceEl); div.appendChild(removeBtn);
+        cartItems.appendChild(div);
+        total+=item.price*0.8*item.qty;
+    });
+    cartTotal.textContent = "Gesamt: "+total.toFixed(2)+" €";
+    cartCount.textContent = cart.length;
+}
+
+/* ---- Animation ---- */
+function playAddAnimation(){ const anim=document.getElementById("addToCartAnimation"); anim.classList.add("show"); setTimeout(()=>anim.classList.remove("show"),1200);}
+
+/* ---- Items hinzufügen ---- */
+addCartBtn.onclick=()=>{ cart.push({name:`Spinner (${material.value},${finish.value},${bearing.value})`, price:+material.selectedOptions[0].dataset.price + +finish.selectedOptions[0].dataset.price + +bearing.selectedOptions[0].dataset.price, qty:+quantity.value}); renderCart(); playAddAnimation();}
+addMotorBtn.onclick=()=>{ cart.push({name:"Fertiger Wankelmotor", price:3200, qty:+quantityMotor.value}); renderCart(); playAddAnimation();}
+addExtraBtn.onclick=()=>{ cart.push({name:extraSelect.value, price:+extraSelect.selectedOptions[0].dataset.price, qty:+extraQty.value}); renderCart(); playAddAnimation();}
+
+/* ---- Warenkorb öffnen/schließen ---- */
+cartBtn.onclick=()=>cartOverlay.classList.add('active');
+closeCart.onclick=()=>cartOverlay.classList.remove('active');
+
+/* ---- Checkout ---- */
+checkoutBtn.onclick=()=>checkoutForm.style.display='flex';
+paymentSelect.onchange=()=>{
+    cardDetails.style.display=paypalDetails.style.display=sofortDetails.style.display='none';
+    if(paymentSelect.value==='card') cardDetails.style.display='flex';
+    if(paymentSelect.value==='paypal') paypalDetails.style.display='flex';
+    if(paymentSelect.value==='sofort') sofortDetails.style.display='flex';
+}
+payBtn.onclick=()=>{
+    if(!name.value||!email.value||!address.value||!phone.value){ alert("Bitte alle Felder ausfüllen!"); return;}
+    if(cart.length==0){ alert("Warenkorb ist leer!"); return;}
+    alert("Zahlung simuliert! Danke für den Einkauf!");
+    cart=[]; renderCart(); checkoutForm.style.display='none'; thankYou.style.display='block';
+}
+</script>
+</body>
+</html>
